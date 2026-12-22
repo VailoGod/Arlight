@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07111b">
+<title>VAILO LASER WARS</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b12;color:#eafaff;font-family:Tahoma,Arial,sans-serif;touch-action:none}
+#stage{position:fixed;inset:0;background:radial-gradient(ellipse at center,#122333,#050a11 75%);overflow:hidden}
+video,canvas{position:absolute;width:100%;height:100%;inset:0;object-fit:cover}
+video{transform:scaleX(-1);filter:saturate(.75) brightness(.72)}
+canvas{pointer-events:none}
+#shade{position:absolute;inset:0;background:linear-gradient(180deg,#020812aa,transparent 23%,transparent 68%,#020812bb);pointer-events:none}
+header{position:absolute;top:env(safe-area-inset-top,10px);left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:14px;z-index:3}
+.brand{font-weight:900;letter-spacing:2px;color:#67f7ff;text-shadow:0 0 15px #00d9ff}
+.pill{background:#071722cc;border:1px solid #2b7180;border-radius:20px;padding:8px 12px;font-size:12px}
+#stats{position:absolute;top:68px;left:14px;display:flex;gap:8px;z-index:3;direction:ltr}
+.stat{background:#071722cc;border:1px solid #285465;border-radius:10px;padding:8px 12px;text-align:center;min-width:68px}
+.stat b{display:block;color:#66f7ff;font-size:20px}.stat small{font-size:10px;color:#9bb8c5}
+#cross{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:38px;height:38px;opacity:.85}
+#cross:before,#cross:after{content:"";position:absolute;background:#8ffaff;box-shadow:0 0 8px #00eaff}
+#cross:before{width:2px;height:38px;left:18px}#cross:after{height:2px;width:38px;top:18px}
+#cross i{position:absolute;width:7px;height:7px;border:1px solid #fff;border-radius:50%;left:15px;top:15px}
+#bottom{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:0;right:0;z-index:4;display:flex;justify-content:space-between;align-items:end;padding:0 18px;direction:ltr}
+.control{border:1px solid #3c9cae;background:#071923d9;color:#eaffff;border-radius:16px;padding:13px 15px;font-weight:bold;box-shadow:0 0 18px #00d9ff22}
+#fire{width:86px;height:86px;border-radius:50%;font-size:16px;background:radial-gradient(circle,#ff5a78,#8d173b);border:2px solid #ffb1c2;box-shadow:0 0 28px #ff255b88}
+#reload{font-size:12px}#switch{font-size:12px}
+#overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#06111eF2,#091b2af2);padding:24px;text-align:center}
+.panel{max-width:420px;width:100%;border:1px solid #286a7b;border-radius:22px;padding:26px 20px;background:#081724eF;box-shadow:0 0 45px #00cce522}
+h1{font-size:25px;letter-spacing:1px;color:#6df7ff;margin:0 0 8px}
+.sub{font-size:13px;line-height:1.9;color:#a8c4d0;margin-bottom:20px}
+#start{width:100%;padding:16px;border:0;border-radius:13px;background:linear-gradient(90deg,#00a9c5,#31e5d0);color:#00141b;font-size:16px;font-weight:900}
+#msg{font-size:11px;color:#8aa9b6;margin-top:13px;line-height:1.7}
+#toast{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);font-size:26px;font-weight:900;color:#fff;text-shadow:0 0 16px #00eaff;opacity:0;z-index:5;pointer-events:none}
+#healthbar{position:absolute;bottom:125px;left:50%;transform:translateX(-50%);width:150px;height:7px;border-radius:8px;background:#263743;overflow:hidden;z-index:3}
+#healthfill{height:100%;width:100%;background:linear-gradient(90deg,#00e5b0,#b8ff6a)}
+</style>
+</head>
+<body>
+<div id="stage">
+ <video id="camera" autoplay playsinline muted></video>
+ <canvas id="game"></canvas><div id="shade"></div>
+ <header><div class="brand">VAILO // LASER WARS</div><div class="pill" id="status">CAM: OFFLINE</div></header>
+ <div id="stats">
+  <div class="stat"><b id="score">0</b><small>SCORE</small></div>
+  <div class="stat"><b id="ammo">12</b><small>ENERGY</small></div>
+  <div class="stat"><b id="left">5</b><small>TARGETS</small></div>
+ </div>
+ <div id="cross"><i></i></div><div id="healthbar"><div id="healthfill"></div></div><div id="toast">HIT!</div>
+ <div id="bottom"><button class="control" id="switch">↻ CAMERA</button><button class="control" id="reload">RECHARGE</button><button class="control" id="fire">FIRE</button></div>
+ <div id="overlay"><div class="panel"><h1>VAILO LASER WARS</h1><div class="sub">یک میدان نبرد لیزری روی تصویر زنده دوربینت.<br>بدون ARCore؛ دشمن‌ها به‌صورت گرافیکی روی تصویر نمایش داده می‌شوند.</div><button id="start">فعال‌سازی دوربین و شروع</button><div id="msg">برای اجرا، اجازه دسترسی دوربین را بده. این نسخه آزمایشی تک‌نفره است و به اینترنت نیاز ندارد.</div></div></div>
+</div>
+<script>
+const video=document.getElementById('camera'), canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let stream=null, facing='environment', running=false, score=0, ammo=12, health=100, targets=[], last=0, shotFlash=0, hitToast=0;
+function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+addEventListener('resize',resize);resize();
+function spawn(){targets=[];for(let i=0;i<5;i++)targets.push({x:.18+Math.random()*.64,y:.25+Math.random()*.34,r:23+Math.random()*13,phase:Math.random()*6,alive:true,hp:1})}
+async function startCamera(){
+ try{
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:false});
+  video.srcObject=stream;await video.play();$('status').textContent='CAM: LIVE';$('overlay').style.display='none';running=true;spawn();requestAnimationFrame(loop);
+ }catch(e){$('msg').textContent='دوربین فعال نشد. صفحه را در Chrome باز کن و مجوز دوربین را بده. (نیازمند HTTPS یا localhost)';}
+}
+function drawEnemy(t,time){
+ if(!t.alive)return;let w=innerWidth,h=innerHeight,x=t.x*w,y=t.y*h+Math.sin(time/450+t.phase)*9,r=t.r;
+ ctx.save();ctx.translate(x,y);
+ ctx.shadowBlur=22;ctx.shadowColor='#ff315d';ctx.strokeStyle='#ff5376';ctx.lineWidth=2.2;
+ // floating sci-fi drone silhouette
+ ctx.beginPath();ctx.moveTo(0,-r*1.25);ctx.lineTo(r*.8,-r*.55);ctx.lineTo(r*1.05,r*.35);ctx.lineTo(0,r*.9);ctx.lineTo(-r*1.05,r*.35);ctx.lineTo(-r*.8,-r*.55);ctx.closePath();ctx.fillStyle='#4b1028dd';ctx.fill();ctx.stroke();
+ ctx.fillStyle='#ff315d';ctx.shadowBlur=15;ctx.beginPath();ctx.ellipse(0,-r*.12,r*.45,r*.22,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-r*.12,3,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#ffb0c1';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-r*1.2,0);ctx.lineTo(-r*.75,-r*.15);ctx.moveTo(r*1.2,0);ctx.lineTo(r*.75,-r*.15);ctx.stroke();
+ ctx.restore();
+}
+function loop(time){if(!running)return;let w=innerWidth,h=innerHeight;ctx.clearRect(0,0,w,h);
+ targets.forEach(t=>drawEnemy(t,time));
+ // laser pulse
+ if(shotFlash>0){ctx.strokeStyle='#70fbff';ctx.lineWidth=4;ctx.shadowColor='#00eaff';ctx.shadowBlur=22;ctx.beginPath();ctx.moveTo(w/2,h*.83);ctx.lineTo(w/2,h*.48);ctx.stroke();shotFlash-=16}
+ if(hitToast>0){$('toast').style.opacity=Math.min(1,hitToast/120);hitToast-=16}else $('toast').style.opacity=0;
+ requestAnimationFrame(loop)}
+function fire(){
+ if(!running)return;if(ammo<=0){$('toast').textContent='RECHARGE';hitToast=500;return}
+ ammo--;$('ammo').textContent=ammo;shotFlash=140;
+ // Aim at the central reticle; select nearest target to center.
+ let live=targets.filter(t=>t.alive), best=null,dist=Infinity;
+ for(const t of live){let d=Math.hypot((t.x-.5)*innerWidth,(t.y-.48)*innerHeight);if(d<dist){dist=d;best=t}}
+ if(best&&dist<Math.min(innerWidth,innerHeight)*.20){best.alive=false;score+=100;$('score').textContent=score;$('left').textContent=targets.filter(t=>t.alive).length;$('toast').textContent='TARGET DOWN +100';hitToast=750;if(!targets.some(t=>t.alive)){setTimeout(()=>{spawn();$('left').textContent='5';$('toast').textContent='NEW WAVE';hitToast=700},800)}}else{$('toast').textContent='MISS';hitToast=350}
+}
+$('start').onclick=startCamera;$('fire').addEventListener('pointerdown',e=>{e.preventDefault();fire()});
+$('reload').onclick=()=>{ammo=12;$('ammo').textContent=ammo;$('toast').textContent='ENERGY READY';hitToast=500};
+$('switch').onclick=()=>{facing=facing==='environment'?'user':'environment';startCamera()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stream.getTracks().forEach(t=>t.enabled=false);else if(stream)stream.getTracks().forEach(t=>t.enabled=true)});
+</script>
+</body></html>
